@@ -3,20 +3,33 @@
 import Conversation from "@/lib/models/conversation.model";
 import Message from "@/lib/models/message.model";
 import { findSystemAgent } from "./agent.registry";
+import { askAlphaCore } from "./alpha-core.client";
 
-const buildPrototypeReply = (agent: any, text: string) => {
-  const agentConfig = agent.agentKey ? findSystemAgent(agent.agentKey) : null;
+const buildAnimaPrototypeReply = (text: string) => {
   const trimmedText = text.trim().slice(0, 900);
 
+  return `I heard you. This is the first prototype of my response, but I can already be a calm point of contact. You wrote: "${trimmedText}". Let us continue gently.`;
+};
+
+const buildDefaultSystemReply = () =>
+  "I am here and ready to continue the conversation.";
+
+const buildSystemAgentReply = async (agent: any, text: string) => {
+  const agentConfig = agent.agentKey ? findSystemAgent(agent.agentKey) : null;
+
   if (agentConfig?.key === "alpha") {
-    return `I am here. This is the first prototype of my portal dialogue, and I heard you: "${trimmedText}". Soon I will answer as a full Allodium guide.`;
+    const result = await askAlphaCore({
+      message: text,
+    });
+
+    return result.answer;
   }
 
   if (agentConfig?.key === "anima") {
-    return `I heard you. This is the first prototype of my response, but I can already be a calm point of contact. You wrote: "${trimmedText}". Let us continue gently.`;
+    return buildAnimaPrototypeReply(text);
   }
 
-  return "I am here and ready to continue the conversation.";
+  return buildDefaultSystemReply();
 };
 
 export const maybeCreateSystemAgentReply = async ({
@@ -32,11 +45,13 @@ export const maybeCreateSystemAgentReply = async ({
 }) => {
   if (recipient.accountType !== "system-agent") return null;
 
+  const replyText = await buildSystemAgentReply(recipient, text);
+
   const reply = await Message.create({
     conversation: conversation._id,
     sender: recipient._id,
     recipient: sender._id,
-    text: buildPrototypeReply(recipient, text),
+    text: replyText,
     readBy: [recipient._id],
   });
 
