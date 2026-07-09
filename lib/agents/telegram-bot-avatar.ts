@@ -10,6 +10,13 @@ type TelegramUser = {
   id: number;
 };
 
+type TelegramChat = {
+  photo?: {
+    small_file_id?: string;
+    big_file_id?: string;
+  };
+};
+
 type TelegramPhotoSize = {
   file_id: string;
   width: number;
@@ -27,15 +34,17 @@ type TelegramFile = {
 
 const AGENT_AVATAR_CONFIG: Record<
   AgentKey,
-  { token?: string; fallbackImage: string }
+  { token?: string; username?: string; fallbackImage: string }
 > = {
   alpha: {
     token: process.env.TELEGRAM_BOT_TOKEN_ALPHA,
+    username: process.env.TELEGRAM_BOT_USERNAME_ALPHA,
     fallbackImage: "/images/alpha.png",
   },
   anima: {
     token: process.env.TELEGRAM_BOT_TOKEN_ANIMA,
-    fallbackImage: "/images/avatar-1.jpg",
+    username: process.env.TELEGRAM_BOT_USERNAME_ANIMA,
+    fallbackImage: "/images/avatar.jpg",
   },
 };
 
@@ -73,29 +82,16 @@ export const getImageContentType = (
   return "image/jpeg";
 };
 
-export const fetchTelegramBotAvatar = async (agentKey: AgentKey) => {
-  const token = AGENT_AVATAR_CONFIG[agentKey].token;
-  if (!token) return null;
-
-  const apiBaseUrl = `https://api.telegram.org/bot${token}`;
-  const bot = await fetchTelegramJson<TelegramUser>(`${apiBaseUrl}/getMe`);
-  if (!bot?.id) return null;
-
-  const profilePhotos = await fetchTelegramJson<TelegramUserProfilePhotos>(
-    `${apiBaseUrl}/getUserProfilePhotos?user_id=${bot.id}&limit=1`
-  );
-  const photo = profilePhotos ? chooseLargestPhoto(profilePhotos.photos) : null;
-  if (!photo) return null;
-
+const getFileAvatar = async (apiBaseUrl: string, token: string, fileId: string) => {
   const file = await fetchTelegramJson<TelegramFile>(
-    `${apiBaseUrl}/getFile?file_id=${photo.file_id}`
+    `${apiBaseUrl}/getFile?file_id=${fileId}`
   );
   if (!file?.file_path) return null;
 
   const imageResponse = await fetch(
     `https://api.telegram.org/file/bot${token}/${file.file_path}`,
     {
-      next: { revalidate: 60 * 60 },
+      cache: "no-store",
     }
   );
   if (!imageResponse.ok) return null;
@@ -107,4 +103,31 @@ export const fetchTelegramBotAvatar = async (agentKey: AgentKey) => {
       imageResponse.headers.get("content-type")
     ),
   };
+};
+
+export const fetchTelegramBotAvatar = async (agentKey: AgentKey) => {
+  const { token, username } = AGENT_AVATAR_CONFIG[agentKey];
+  if (!token) return null;
+
+  const apiBaseUrl = `https://api.telegram.org/bot${token}`;
+  const bot = await fetchTelegramJson<TelegramUser>(`${apiBaseUrl}/getMe`);
+  if (!bot?.id) return null;
+
+  const profilePhotos = await fetchTelegramJson<TelegramUserProfilePhotos>(
+    `${apiBaseUrl}/getUserProfilePhotos?user_id=${bot.id}&limit=1`
+  );
+  const photo = profilePhotos ? chooseLargestPhoto(profilePhotos.photos) : null;
+  if (photo) {
+    const avatar = await getFileAvatar(apiBaseUrl, token, photo.file_id);
+    if (avatar) return avatar;
+  }
+
+  const normalizedUsername = username?.replace(/^@/, "").trim();
+  if (!normalizedUsername) return null;
+
+  const chat = await fetchTelegramJson<TelegramChat>(
+    `${apiBaseUrl}/getChat?chat_id=@${encodeURIComponent(normalizedUsername)}`
+  );
+  const chatFileId = chat?.photo?.big_file_id ?? chat?.photo?.small_file_id;
+  return chatFileId ? getFileAvatar(apiBaseUrl, token, chatFileId) : null;
 };

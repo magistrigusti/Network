@@ -40,6 +40,7 @@ export const GET = async (
     ? null
     : await fetchFallbackAvatar(getAgentAvatarFallback(params.agentKey));
   const responseAvatar = avatar ?? fallback;
+  const source = avatar ? "telegram" : "fallback";
 
   if (!responseAvatar) {
     return NextResponse.json({ error: "Agent avatar not found" }, { status: 404 });
@@ -49,6 +50,7 @@ export const GET = async (
     headers: {
       "Content-Type": responseAvatar.contentType,
       "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+      "X-Agent-Avatar-Source": source,
     },
   });
 };
