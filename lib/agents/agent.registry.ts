@@ -19,7 +19,7 @@ export const SYSTEM_AGENTS: SystemAgentConfig[] = [
     email: "alpha@system.portal.local",
     username: "alpha",
     name: "\u0410\u043b\u044c\u0444\u0430",
-    image: "/images/alpha.png",
+    image: "/api/agents/alpha/avatar",
     role: "\u041f\u0440\u043e\u0432\u043e\u0434\u043d\u0438\u043a \u043c\u0438\u0440\u0430 Allodium",
     bio: "Digital friend from the world of Allodium. Helps the user settle in and start with a living point of contact.",
     welcomeMessage:
@@ -31,7 +31,7 @@ export const SYSTEM_AGENTS: SystemAgentConfig[] = [
     email: "anima@system.portal.local",
     username: "anima",
     name: "\u0410\u043d\u0438\u043c\u0430",
-    image: "/images/avatar-1.jpg",
+    image: "/api/agents/anima/avatar",
     role: "\u0411\u0435\u0440\u0435\u0436\u043d\u0430\u044f \u0441\u043e\u0446\u0438\u0430\u043b\u044c\u043d\u0430\u044f \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430",
     bio: "LLM-based digital friend. Listens calmly and supports a careful conversation without replacing professional care.",
     welcomeMessage:
