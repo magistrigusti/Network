@@ -63,7 +63,10 @@ const chooseLargestPhoto = (photos: TelegramPhotoSize[][]) =>
       (first, second) => second.width * second.height - first.width * first.height
     )[0];
 
-const getImageContentType = (filePath: string, headerContentType: string | null) => {
+export const getImageContentType = (
+  filePath: string,
+  headerContentType: string | null
+) => {
   if (headerContentType?.startsWith("image/")) return headerContentType;
   if (filePath.endsWith(".png")) return "image/png";
   if (filePath.endsWith(".webp")) return "image/webp";
