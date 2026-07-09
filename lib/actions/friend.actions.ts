@@ -2,11 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import User from "../models/user.model";
+import AgentContact from "../models/agent-contact.model";
 import { connectToDB } from "../mongoose";
+import { ensureAgentContactsForUser } from "../agents/agent-contact.service";
+import { findSystemAgent } from "../agents/agent.registry";
 
 export type FriendshipStatus =
   | "self"
   | "friends"
+  | "system-agent"
   | "incoming"
   | "outgoing"
   | "none";
@@ -21,6 +25,7 @@ const serializeFriend = (user: any, currentFriendIds: string[] = []) => {
   const mutualCount = userFriendIds.filter((id: string) =>
     currentFriendIds.includes(id)
   ).length;
+  const agentConfig = user.agentKey ? findSystemAgent(user.agentKey) : null;
 
   return {
     id: user.id,
@@ -31,6 +36,9 @@ const serializeFriend = (user: any, currentFriendIds: string[] = []) => {
     bio: user.bio ?? "",
     friendsCount: user.friends?.length ?? 0,
     mutualCount,
+    isSystemAgent: user.accountType === "system-agent",
+    agentKey: user.agentKey ?? null,
+    agentRole: agentConfig?.role ?? "",
   };
 };
 
@@ -50,6 +58,9 @@ const getUsersForFriendship = async (
   ]);
 
   if (!currentUser || !targetUser) throw new Error("User not found");
+  if (targetUser.accountType === "system-agent") {
+    throw new Error("System agents are permanent digital friends");
+  }
 
   return { currentUser, targetUser };
 };
@@ -68,6 +79,15 @@ export const getFriendshipStatus = async (
   ]);
 
   if (!currentUser || !targetUser) return "none";
+
+  if (targetUser.accountType === "system-agent") {
+    const contact = await AgentContact.findOne({
+      owner: currentUser._id,
+      agent: targetUser._id,
+    });
+
+    return contact ? "system-agent" : "none";
+  }
 
   if (includesObjectId(currentUser.friends, targetUser._id)) return "friends";
   if (includesObjectId(currentUser.friendRequestsSent, targetUser._id)) {
@@ -232,6 +252,7 @@ export const fetchFriendsDashboard = async ({
   searchString?: string;
 }) => {
   await connectToDB();
+  await ensureAgentContactsForUser(currentUserId);
 
   const currentUser = await User.findOne({ id: currentUserId })
     .populate({
@@ -251,6 +272,14 @@ export const fetchFriendsDashboard = async ({
     });
 
   if (!currentUser) throw new Error("User not found");
+
+  const agentContacts = await AgentContact.find({ owner: currentUser._id })
+    .populate({
+      path: "agent",
+      model: User,
+      select: "id name username image bio friends accountType agentKey",
+    })
+    .sort({ agentKey: "asc" });
 
   const currentFriendIds = (currentUser.friends ?? []).map((friend: any) =>
     friend._id ? friend._id.toString() : friend.toString()
@@ -277,15 +306,23 @@ export const fetchFriendsDashboard = async ({
   const suggestions = await User.find({
     _id: { $nin: blockedIds },
     onboarded: true,
+    accountType: { $ne: "system-agent" },
   })
     .sort({ createdAt: "desc" })
     .limit(8)
     .select("id name username image bio friends");
 
   return {
-    friends: currentUser.friends
-      .filter(friendFilter)
-      .map((user: any) => serializeFriend(user, currentFriendIds)),
+    friends: [
+      ...agentContacts
+        .map((contact: any) => contact.agent)
+        .filter(Boolean)
+        .filter(friendFilter)
+        .map((user: any) => serializeFriend(user, currentFriendIds)),
+      ...currentUser.friends
+        .filter(friendFilter)
+        .map((user: any) => serializeFriend(user, currentFriendIds)),
+    ],
     incoming: currentUser.friendRequestsReceived.map((user: any) =>
       serializeFriend(user, currentFriendIds)
     ),

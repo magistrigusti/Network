@@ -6,6 +6,7 @@ import { connectToDB } from "../mongoose";
 import { FilterQuery, SortOrder } from "mongoose";
 import Tweet from "../models/tweet.model";
 import Group from "../models/group.model";
+import { ensureAgentContactsForUser } from "../agents/agent-contact.service";
 
 interface CreateUserParams {
   userId: string;
@@ -258,7 +259,7 @@ export const updateUser = async ({
 }: updateUserParams): Promise<void> => {
   try {
     await connectToDB();
-    await User.findOneAndUpdate(
+    const updatedUser = await User.findOneAndUpdate(
       { id: userId },
       {
         name,
@@ -268,8 +269,13 @@ export const updateUser = async ({
         path,
         image,
         onboarded: true,
-      }
+      },
+      { new: true }
     );
+
+    if (updatedUser?.onboarded) {
+      await ensureAgentContactsForUser(userId);
+    }
 
     if (path === "/profile/edit") revalidatePath(path);
   } catch (err: any) {
@@ -296,6 +302,7 @@ export const fetchUsers = async ({
     const regex = new RegExp(searchString, "i");
     const query: FilterQuery<typeof User> = {
       id: { $ne: userId },
+      accountType: { $ne: "system-agent" },
     };
 
     if (searchString.trim() !== "") {

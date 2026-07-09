@@ -13,6 +13,8 @@ interface Props {
     bio: string;
     friendsCount: number;
     mutualCount: number;
+    isSystemAgent?: boolean;
+    agentRole?: string;
   };
   currentUserId: string;
   status: FriendshipStatus;
@@ -34,16 +36,30 @@ const FriendRow = ({ user, currentUserId, status }: Props) => {
             {user.name}
           </h3>
           <p className="text-small-medium text-gray-1">@{user.username}</p>
+          {user.isSystemAgent && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-md border border-primary-500/40 bg-primary-500/10 px-2 py-1 text-tiny-medium text-primary-500">
+                Digital friend
+              </span>
+              {user.agentRole && (
+                <span className="text-subtle-medium text-light-4">
+                  {user.agentRole}
+                </span>
+              )}
+            </div>
+          )}
           {user.bio && (
             <p className="mt-2 line-clamp-1 text-small-regular text-light-3">
               {user.bio}
             </p>
           )}
-          <p className="mt-2 text-subtle-medium text-light-4">
-            {user.mutualCount > 0
-              ? `${user.mutualCount} mutual friends`
-              : `${user.friendsCount} friends`}
-          </p>
+          {!user.isSystemAgent && (
+            <p className="mt-2 text-subtle-medium text-light-4">
+              {user.mutualCount > 0
+                ? `${user.mutualCount} mutual friends`
+                : `${user.friendsCount} friends`}
+            </p>
+          )}
         </div>
       </Link>
 
@@ -53,12 +69,14 @@ const FriendRow = ({ user, currentUserId, status }: Props) => {
           targetUserId={user.id}
           compact
         />
-        <FriendActionButton
-          currentUserId={currentUserId}
-          targetUserId={user.id}
-          status={status}
-          compact
-        />
+        {!user.isSystemAgent && (
+          <FriendActionButton
+            currentUserId={currentUserId}
+            targetUserId={user.id}
+            status={status}
+            compact
+          />
+        )}
       </div>
     </article>
   );

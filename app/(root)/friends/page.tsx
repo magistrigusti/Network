@@ -15,6 +15,8 @@ type FriendSummary = {
   bio: string;
   friendsCount: number;
   mutualCount: number;
+  isSystemAgent?: boolean;
+  agentRole?: string;
 };
 
 const tabs = [
@@ -106,7 +108,7 @@ const Page = async ({
                 key={friend.id}
                 user={friend}
                 currentUserId={user.id}
-                status={status}
+                status={friend.isSystemAgent ? "system-agent" : status}
               />
             ))
           )}

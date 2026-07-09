@@ -7,6 +7,7 @@ import Conversation from "../models/conversation.model";
 import Message from "../models/message.model";
 import User from "../models/user.model";
 import { connectToDB } from "../mongoose";
+import { maybeCreateSystemAgentReply } from "../agents/agent-chat.service";
 
 const buildParticipantKey = (firstId: string, secondId: string) =>
   [firstId, secondId].sort().join(":");
@@ -224,6 +225,8 @@ export const sendMessage = async ({
   );
 
   if (!recipientId) throw new Error("Recipient not found");
+  const recipient = await User.findById(recipientId);
+  if (!recipient) throw new Error("Recipient not found");
 
   const message = await Message.create({
     conversation: conversation._id,
@@ -236,6 +239,13 @@ export const sendMessage = async ({
   await Conversation.findByIdAndUpdate(conversation._id, {
     lastMessage: message._id,
     lastMessageAt: message.createdAt,
+  });
+
+  await maybeCreateSystemAgentReply({
+    conversation,
+    sender: currentUser,
+    recipient,
+    text: cleanText,
   });
 
   revalidatePath("/messages");

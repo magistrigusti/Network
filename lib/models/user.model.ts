@@ -4,7 +4,19 @@ import mongoose from "mongoose";
 const userSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true, index: true },
   email: { type: String, required: true, unique: true },
-  authProvider: { type: String, enum: ['clerk', 'telegram'], default: 'clerk' },
+  authProvider: { type: String, enum: ['clerk', 'telegram', 'system'], default: 'clerk' },
+  accountType: {
+    type: String,
+    enum: ['human', 'system-agent'],
+    default: 'human',
+    index: true,
+  },
+  agentKey: {
+    type: String,
+    enum: ['alpha', 'anima', null],
+    default: null,
+    index: true,
+  },
   telegramId: { type: String, unique: true, sparse: true },
   tonWallets: { type: [String], default: [] },
   solanaWallets: { type: [String], default: [] },

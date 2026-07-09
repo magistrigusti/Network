@@ -29,7 +29,7 @@ const FriendActionButton = ({
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
-  if (status === "self") return null;
+  if (status === "self" || status === "system-agent") return null;
 
   const run = (action: () => Promise<void>) => {
     startTransition(async () => {
