@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { PortalAuthUser } from "./session";
+import { hubCallback, isHubReturn } from './hub-access';
+
+const hubConfirmPage = '/game-hub/link';
 
 const SSO_TICKET_TTL_SECONDS = 60;
 
@@ -43,6 +46,7 @@ const getAllowedOrigins = () => {
 export const isAllowedPortalSsoReturnUrl = (value: string) => {
   try {
     const url = new URL(value);
+    if (url.pathname === hubCallback) return isHubReturn(url);
     return getAllowedOrigins().includes(url.origin);
   } catch {
     return false;
@@ -74,6 +78,17 @@ export const redirectWithPortalSsoTicket = ({
   user: PortalAuthUser;
 }) => {
   const url = new URL(returnTo);
+  if (url.pathname === hubCallback) {
+    if (!isHubReturn(url)) {
+      return NextResponse.json({ error: 'Invalid return_to' }, { status: 400 });
+    }
+    const confirm = new URL(hubConfirmPage, request.url);
+    confirm.search = url.search;
+    const response = NextResponse.redirect(confirm);
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    return response;
+  }
   url.searchParams.set("ticket", createPortalSsoTicket(user));
 
   return NextResponse.redirect(url);
