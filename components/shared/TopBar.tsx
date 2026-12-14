@@ -1,4 +1,4 @@
-import { OrganizationSwitcher, SignedIn, UserButton } from "@clerk/nextjs"
+import { OrganizationSwitcher, Show, UserButton } from "@clerk/nextjs"
 import Image from "next/image"
 import Link from "next/link";
 import {  shadesOfPurple } from "@clerk/themes";
@@ -18,7 +18,7 @@ const TopBar = async () => {
         </Link>
 
         <div className="flex items-center gap-3">
-          <SignedIn>
+          <Show when="signed-in">
             <OrganizationSwitcher
               appearance={
                 {
@@ -31,7 +31,7 @@ const TopBar = async () => {
             />
 
             <UserButton />
-          </SignedIn>
+          </Show>
           {user?.authProvider === "telegram" && (
             <div className="flex items-center gap-3">
               <Image
