@@ -22,7 +22,7 @@ const TopBar = async () => {
             <OrganizationSwitcher
               appearance={
                 {
-                  baseTheme: shadesOfPurple,
+                  theme: shadesOfPurple,
                   elements: {
                     organizationSwitcherTrigger: 'py-2 px-4'
                   }

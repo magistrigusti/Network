@@ -32,7 +32,7 @@ async function Page() {
       <div className="mt-10 " >
                 <UserProfile
                     appearance={{
-                    baseTheme: shadesOfPurple,
+                    theme: shadesOfPurple,
                     }}
                     routing="hash"
                 />

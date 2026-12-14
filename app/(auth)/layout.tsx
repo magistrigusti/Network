@@ -25,9 +25,9 @@ export default function RootLayout({ children }:
             <html lang='en'>
                 <ClerkProvider
                     appearance={{
-                        baseTheme: dark,
-                        signIn: { baseTheme: shadesOfPurple },
-                        signUp: { baseTheme: shadesOfPurple },
+                        theme: dark,
+                        signIn: { theme: shadesOfPurple },
+                        signUp: { theme: shadesOfPurple },
                     }}
                 >
                     <body>

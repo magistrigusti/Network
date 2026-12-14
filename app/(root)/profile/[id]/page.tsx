@@ -10,7 +10,8 @@ import { getCurrentPortalUser } from "@/lib/auth/session";
 import { getFriendshipStatus } from "@/lib/actions/friend.actions";
 
 
-const Page = async ({ params }: { params: { id: string } }) => {
+const Page = async ({ params: pendingParams }: { params: Promise<{ id: string }> }) => {
+  const params = await pendingParams;
   const user = await getCurrentPortalUser()
   if (!user) return null
 

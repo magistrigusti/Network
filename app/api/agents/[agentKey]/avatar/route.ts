@@ -29,8 +29,9 @@ const fetchFallbackAvatar = async (fallbackImage: string) => {
 
 export const GET = async (
   request: NextRequest,
-  { params }: { params: { agentKey: string } }
+  { params: pendingParams }: { params: Promise<{ agentKey: string }> }
 ) => {
+  const params = await pendingParams;
   if (!isAgentKey(params.agentKey)) {
     return NextResponse.json({ error: "Unknown agent" }, { status: 404 });
   }

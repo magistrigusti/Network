@@ -27,10 +27,16 @@ const tabs = [
 ];
 
 const Page = async ({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams: { [key: string]: string | undefined };
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) => {
+  const query = await pendingSearchParams;
+  const searchParams = {
+    page: typeof query.page === 'string' ? query.page : undefined,
+    section: typeof query.section === 'string' ? query.section : undefined,
+    q: typeof query.q === 'string' ? query.q : undefined,
+  };
   const user = await getCurrentPortalUser();
   if (!user) return null;
 

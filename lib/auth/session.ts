@@ -93,7 +93,7 @@ export const getCurrentPortalUser = async (): Promise<PortalAuthUser | null> => 
   }
 
   const session = verifyTelegramSessionValue(
-    cookies().get(TELEGRAM_SESSION_COOKIE)?.value
+    (await cookies()).get(TELEGRAM_SESSION_COOKIE)?.value
   );
   if (!session) return null;
 

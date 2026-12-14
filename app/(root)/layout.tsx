@@ -58,7 +58,7 @@ export default async function RootLayout({ children }:
       <html lang='en'>
         <ClerkProvider
           appearance={{
-          baseTheme: [dark, shadesOfPurple],
+          theme: [dark, shadesOfPurple],
       }}
         >
           <body>

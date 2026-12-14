@@ -12,7 +12,8 @@ const formatBubbleTime = (value: string) =>
     minute: "2-digit",
   }).format(new Date(value));
 
-const Page = async ({ params }: { params: { id: string } }) => {
+const Page = async ({ params: pendingParams }: { params: Promise<{ id: string }> }) => {
+  const params = await pendingParams;
   const user = await getCurrentPortalUser();
   if (!user) return null;
 

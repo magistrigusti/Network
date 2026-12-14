@@ -28,9 +28,10 @@ const texts = {
   },
 } as const;
 
-type Props = { searchParams: { request?: string | string[] } };
+type Props = { searchParams: Promise<{ request?: string | string[] }> };
 
-export default async function LinkPage({ searchParams }: Props) {
+export default async function LinkPage({ searchParams: pendingSearchParams }: Props) {
+  const searchParams = await pendingSearchParams;
   const value = typeof searchParams.request === 'string'
     ? searchParams.request : '';
   const hub = getHubOrigin();

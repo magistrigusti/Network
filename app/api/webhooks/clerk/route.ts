@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   }
 
   // Get the headers
-  const headerPayload = headers();
+  const headerPayload = await headers();
   const svix_id = headerPayload.get("svix-id");
   const svix_timestamp = headerPayload.get("svix-timestamp");
   const svix_signature = headerPayload.get("svix-signature");
@@ -78,6 +78,9 @@ export async function POST(req: Request) {
 
   if (evt.type === "organization.created") {
     const { id, name, slug, image_url, created_by } = evt.data;
+    if (!created_by) {
+      return new Response("Organization creator is required", { status: 422 });
+    }
     await createGroup({
       id,
       name,
