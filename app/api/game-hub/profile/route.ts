@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { hubWallet, isHubServer } from '@/lib/auth/hub-access';
+import { walletOnlyStage } from '@/lib/auth/wallet-stage';
 import { readLinkedProfile } from '@/lib/services/hub-link';
 
 export const runtime = 'nodejs';
@@ -10,6 +11,7 @@ const headers = { 'Cache-Control': 'private, no-store' };
 const profileSchema = z.object({ wallet: hubWallet });
 
 export async function POST(request: Request) {
+  if (walletOnlyStage()) return new NextResponse(null, { status: 404, headers });
   if (!isHubServer(request)) {
     return NextResponse.json({ error: 'Access denied' }, { status: 401, headers });
   }

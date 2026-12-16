@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { hubTonNetworks } from '@/lib/auth/hub-wallet-identity';
 import { hubWallet } from '@/lib/auth/hub-access';
 
 const threadId = z.string().regex(/^[a-f0-9]{24}$/i);
@@ -10,7 +11,7 @@ const reply = z.string().trim().min(1).max(2000);
 const post = z.string().trim().min(3).max(2000);
 
 export const sectionInput = z.object({
-  wallet: hubWallet, request: z.discriminatedUnion('op', [
+  wallet: hubWallet, network: z.enum(hubTonNetworks).optional(), request: z.discriminatedUnion('op', [
     z.object({ op: z.literal('messages') }),
     z.object({ op: z.literal('thread'), id: threadId }),
     z.object({ op: z.literal('friends') }),

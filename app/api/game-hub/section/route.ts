@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { isHubServer } from '@/lib/auth/hub-access';
 import { sectionInput } from '@/lib/services/hub-input';
 import { readLinkedUser } from '@/lib/services/hub-link';
+import { walletOnlyStage } from '@/lib/auth/wallet-stage';
+import { resolveWalletProfile } from '@/lib/services/hub-wallet-profile';
 import { runSection } from '@/lib/services/hub-sections';
 
 export const runtime = 'nodejs';
@@ -21,7 +23,14 @@ export async function POST(request: Request) {
   if (!input.success) return failure(400);
 
   try {
-    const user = await readLinkedUser(input.data.wallet);
+    const { wallet, network } = input.data;
+    const walletOnly = walletOnlyStage();
+    if (walletOnly && (!network || network !== process.env.PORTAL_TON_NETWORK)) {
+      return failure(403);
+    }
+    const user = walletOnly && network
+      ? await resolveWalletProfile({ wallet, network })
+      : await readLinkedUser(wallet);
     if (!user) return failure(403);
     return NextResponse.json(await runSection(user, input.data.request),
       { headers });

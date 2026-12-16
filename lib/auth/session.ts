@@ -1,3 +1,4 @@
+import { walletOnlyStage } from '@/lib/auth/wallet-stage';
 import crypto from "crypto";
 import { currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
@@ -78,6 +79,7 @@ export const verifyTelegramSessionValue = (
 };
 
 export const getCurrentPortalUser = async (): Promise<PortalAuthUser | null> => {
+  if (walletOnlyStage()) return null;
   const clerkUser = await currentUser();
 
   if (clerkUser) {
