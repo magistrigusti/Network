@@ -2,8 +2,8 @@ import 'server-only';
 
 import { fetchFriendsDashboard } from '@/lib/actions/friend.actions';
 import { fetchGroups } from '@/lib/actions/group.actions';
-import { fetchConversation, fetchConversations, sendMessage }
-  from '@/lib/actions/message.actions';
+import { fetchConversation, fetchConversations, getOrCreateConversation,
+  sendMessage } from '@/lib/actions/message.actions';
 import { createTweet } from '@/lib/actions/tweet.actions';
 import { fetchUsers, getActivity } from '@/lib/actions/user.actions';
 import { findHubUser } from './hub-link';
@@ -32,13 +32,17 @@ async function listGroups(page: number, searchString: string) {
   return { items: groups.map(group), more: isNext };
 }
 
-async function searchSection(userId: string, page: number, term: string) {
+async function searchSection(userId: string, request: Extract<HubSection,
+  { op: 'search' }>) {
+  const { page, term, peopleOnly } = request;
   const searchString = plainSearch(term);
   const [people, groups] = await Promise.all([
     fetchUsers({ userId, searchString, pageNumber: page, pageSize }),
-    listGroups(page, searchString),
+    peopleOnly ? { items: [], more: false } : listGroups(page, searchString),
   ]);
-  return { people: people.users.map(person), groups: groups.items,
+  const users = peopleOnly
+    ? people.users.filter((account) => account.onboarded) : people.users;
+  return { people: users.map(person), groups: groups.items,
     more: people.isNext || groups.more };
 }
 
@@ -87,9 +91,15 @@ export async function runSection(user: HubUser, request: HubSection) {
     case 'thread': return { op, ...await thread(request.id, userId) };
     case 'friends': return { op, ...await friends(userId) };
     case 'groups': return { op, ...await listGroups(request.page, '') };
-    case 'search': return { op,
-      ...await searchSection(userId, request.page, request.term) };
+    case 'search': return { op, ...await searchSection(userId, request) };
     case 'notifications': return { op, items: await notifications(user) };
+    case 'start': {
+      const { recipient } = request;
+      if (recipient === userId || !await findHubUser(recipient)) {
+        throw new Error('Conversation not found');
+      }
+      return { op, id: await getOrCreateConversation(userId, recipient) };
+    }
     case 'reply':
       await sendMessage({ conversationId: request.id, currentUserId: userId,
         text: request.text, path: `/messages/${request.id}` });
