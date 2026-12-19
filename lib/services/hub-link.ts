@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createHash, randomBytes } from 'node:crypto';
-import type { Types } from 'mongoose';
+import type { ClientSession, Types } from 'mongoose';
 import { connectToDB } from '@/lib/mongoose';
 import HubCode from '@/lib/models/hub-code.model';
 import HubLink from '@/lib/models/hub-link.model';
@@ -38,9 +38,14 @@ export async function readHubProfile(userId: string) {
   return { name: user.name, username: user.username, bio: user.bio ?? '' };
 }
 
-export async function readLinkedUser(wallet: string) {
+export async function readWalletLink(wallet: string, session?: ClientSession) {
   await connectToDB();
-  const link = await HubLink.findById(wallet).select('userId').lean();
+  const query = HubLink.findById(wallet).select('userId');
+  return query.session(session ?? null).lean();
+}
+
+export async function readLinkedUser(wallet: string) {
+  const link = await readWalletLink(wallet);
   return link ? findHubUser(link.userId) : null;
 }
 
@@ -81,8 +86,7 @@ export async function exchangeHubCode(
 }
 
 export async function readLinkedProfile(wallet: string) {
-  await connectToDB();
-  const link = await HubLink.findById(wallet).select('userId').lean();
+  const link = await readWalletLink(wallet);
   if (!link) return { status: 'unlinked' } as const;
 
   const profile = await readHubProfile(link.userId);

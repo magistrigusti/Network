@@ -4,7 +4,8 @@ import mongoose from "mongoose";
 const userSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true, index: true },
   email: { type: String, required: true, unique: true },
-  authProvider: { type: String, enum: ['clerk', 'telegram', 'system'], default: 'clerk' },
+  authProvider: { type: String, default: 'clerk',
+    enum: ['clerk', 'telegram', 'system', 'ton'] },
   accountType: {
     type: String,
     enum: ['human', 'system-agent'],
